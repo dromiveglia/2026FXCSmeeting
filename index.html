@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
 <title>第四届深圳国际安全健康测试技术学术会议</title>
-<!-- 页面版本：v2.4 -->
+<!-- 页面版本：v2.5 -->
 <!-- 分享卡片元信息（微信内完全自定义需后端配合 JS-SDK 签名） -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="第四届深圳国际安全健康测试技术学术会议暨2026湾区科学仪器与实验室科技产业合作促进活动">
@@ -85,13 +85,15 @@ border-bottom:1px solid #e2e8f0;box-shadow:0 4px 10px rgba(0,0,0,.05)}
 .agenda-table td{border:1px solid #dbe4ee;padding:.45rem .6rem}
 .agenda-table .section-header td{background:#e2e8f0;font-weight:600;text-align:center}
 @media(max-width:768px){
-  .agenda-tabs{position:fixed;left:0;top:0;bottom:0;width:74vw;max-width:300px;background:#fff;z-index:1100;padding:16px 12px;box-shadow:4px 0 20px rgba(0,0,0,.35);transform:translateX(-105%);transition:transform .25s}
+  .agenda-tabs{position:fixed;left:0;top:0;bottom:0;width:74vw;max-width:300px;background:#fff;z-index:1150;padding:16px 12px;box-shadow:4px 0 20px rgba(0,0,0,.35);transform:translateX(-105%);transition:transform .25s}
   .agenda-tabs.open{transform:translateX(0)}
+  .agenda-tabs .tab-btn{touch-action:manipulation}
   .agenda-drawer-btn{display:inline-flex}
   .modal-box.wide{height:94vh}
 }
 .drawer-mask{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1050;display:none}
 .drawer-mask.active{display:block}
+@media(min-width:769px){.drawer-mask{display:none!important}}
 
 /* 图片放大 */
 .img-viewer{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:1200;display:none;align-items:center;justify-content:center;padding:10px}
@@ -138,18 +140,18 @@ border-bottom:1px solid #e2e8f0;box-shadow:0 4px 10px rgba(0,0,0,.05)}
 <div class="toast" id="toast"></div>
 
 <div class="modal-overlay" id="modal">
+  <div class="drawer-mask" id="drawerMask"></div>
   <div class="modal-box" id="modalBox">
     <div class="modal-head"><h3 id="modalTitle"></h3><button class="modal-close" id="modalClose">&times;</button></div>
     <div class="modal-body" id="modalBody"></div>
   </div>
 </div>
-<div class="drawer-mask" id="drawerMask"></div>
 <div class="img-viewer" id="imgViewer"><img id="imgViewerImg" alt="查看大图"></div>
 
 <script>
 'use strict';
 /* ================= 配置 ================= */
-const VERSION = 'v2.4';
+const VERSION = 'v2.5';
 /* 内嵌兜底配置：直接双击打开（file://）时使用；通过网址访问时优先读取 config.json */
 const EMBEDDED_CONF = {
     "year": "2026",
@@ -336,7 +338,7 @@ const EMBEDDED_CONF = {
             "src": "image_video/image2.jpg"
         }
     ],
-    "siteVersion": "v2.4",
+    "siteVersion": "v2.5",
     "venueMapImage": "venue-map.jpg",
     "venueMapUrl": "https://uri.amap.com/marker?position=114.009272,22.780868&name=%E6%B7%B1%E5%9C%B3%E8%A7%82%E6%BE%9C%E6%B9%96%E9%85%92%E5%BA%97&src=fxcs2026&coordinate=gaode&callnative=1",
     "overviewImage": "overview.jpg",
@@ -442,7 +444,13 @@ function openModule(id){
   switch(id){
     case 'confInfo':    openModal('会议信息', confInfoHtml()); bindZoom(); break;
     case 'register':    openModal('参会报名', registerHtml()); bindZoom(); break;
-    case 'agenda':      openModal('详细议程', agendaHtml(), true); bindAgenda(); break;
+    case 'agenda': {
+      // 清理由抽屉提升到弹窗层的旧目录，避免重复节点
+      document.querySelectorAll('#modal > #agendaTabs').forEach(el => el.remove());
+      openModal('详细议程', agendaHtml(), true);
+      bindAgenda();
+      break;
+    }
     case 'experts':     openModal('演讲专家', expertsHtml()); break;
     case 'overview':    openModal('会议总览', overviewHtml()); bindZoom(); break;
     case 'expertApply': openModal('申请成为协会在册专家', expertApplyHtml()); bindZoom(); break;
@@ -534,10 +542,16 @@ function agendaHtml(){
 }
 function bindAgenda(){
   const tabs = document.getElementById('agendaTabs');
-  tabs.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+  // 手机端：把抽屉目录提升为弹窗层直接子元素，彻底避开遮罩层级与滚动容器裁剪
+  if(window.matchMedia('(max-width:768px)').matches){
+    document.getElementById('modal').appendChild(tabs);
+  }
+  tabs.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
     tabs.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
     btn.classList.add('active');
     document.querySelectorAll('#agendaPanes .agenda-pane').forEach(p => p.classList.toggle('active', p.dataset.i === btn.dataset.i));
+    document.getElementById('modalBody').scrollTop = 0;
     closeDrawer();
   }));
   document.getElementById('agendaDrawerBtn').addEventListener('click', () => {
